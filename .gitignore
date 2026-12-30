@@ -1,0 +1,109 @@
+###############################################################
+# .gitignore — Backend Spring Boot (Java)
+# Phủ cả Maven lẫn Gradle, IDE, OS, log và secrets.
+###############################################################
+
+# ── Build output ─────────────────────────────────────────────
+target/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+out/
+bin/
+*.class
+
+# ── Gradle ───────────────────────────────────────────────────
+.gradle/
+gradle-app.setting
+.gradletasknamecache
+# GIỮ lại wrapper (đừng ignore): gradlew, gradlew.bat, gradle/wrapper/*
+
+# ── Maven ────────────────────────────────────────────────────
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+# GIỮ lại: mvnw, mvnw.cmd, .mvn/wrapper/maven-wrapper.properties
+release.properties
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+dependency-reduced-pom.xml
+
+# ── Spring Boot / cấu hình nhạy cảm ──────────────────────────
+# Giữ application.yml / application.properties mẫu trong repo,
+# nhưng KHÔNG commit cấu hình local/bí mật:
+application-local.yml
+application-local.yaml
+application-local.properties
+application-secret*.yml
+application-secret*.yaml
+application-secret*.properties
+*.local.yml
+*.local.properties
+
+# ── Secrets / credentials ────────────────────────────────────
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+*-service-account*.json
+credentials.json
+secrets.properties
+
+# ── Log & dữ liệu runtime ────────────────────────────────────
+*.log
+logs/
+log/
+*.log.*
+hs_err_pid*
+heapdump*.hprof
+
+# ── Uploads / file tạm sinh lúc chạy (tuỳ app) ──────────────
+# uploads/        # BỎ dấu # nếu thư mục upload nằm trong repo
+# tmp/
+
+# ── Archive (không commit source nén) ────────────────────────
+*.zip
+*.rar
+*.7z
+*.tar
+*.tar.gz
+*.tgz
+
+# ── IDE: IntelliJ IDEA ───────────────────────────────────────
+.idea/
+*.iml
+*.iws
+*.ipr
+.idea_modules/
+atlassian-ide-plugin.xml
+
+# ── IDE: Eclipse ─────────────────────────────────────────────
+.classpath
+.project
+.settings/
+.apt_generated/
+.factorypath
+.springBeans
+.sts4-cache/
+
+# ── IDE: VS Code / NetBeans ──────────────────────────────────
+.vscode/
+nbproject/private/
+nbbuild/
+nbdist/
+.nb-gradle/
+
+# ── OS ───────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+__MACOSX/
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini

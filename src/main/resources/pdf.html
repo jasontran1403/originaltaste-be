@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Phiếu Thu</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: "DejaVu Sans", Arial, sans-serif;
+            font-size: 13px;
+            color: #222;
+            background: #fff;
+            padding: 32px 40px;
+        }
+
+        /* ── HEADER ── */
+        .header {
+            text-align: center;
+            margin-bottom: 18px;
+        }
+        .header img.logo {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin: 0 auto 8px auto;
+            display: block;
+        }
+        .header h1 {
+            font-size: 26px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border-bottom: 3px solid #222;
+            display: inline-block;
+            padding-bottom: 4px;
+            margin-bottom: 0;
+        }
+
+        /* ── INFO BOX (customer) ── */
+        .info-box {
+            border: 1.5px solid #bbb;
+            border-radius: 6px;
+            padding: 10px 14px;
+            margin-bottom: 10px;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            border-bottom: 1px dashed #ddd;
+        }
+        .info-row:last-child { border-bottom: none; }
+        .info-row .label { font-weight: 700; color: #444; min-width: 160px; }
+        .info-row .value { text-align: right; color: #222; }
+
+        /* ── ORDER INFO ROWS (outside box) ── */
+        .order-meta { margin-bottom: 16px; }
+        .order-meta .info-row {
+            border-bottom: 1px dashed #e0e0e0;
+            padding: 3px 0;
+        }
+
+        /* ── SECTION TITLE ── */
+        .section-title {
+            text-align: center;
+            font-size: 15px;
+            font-weight: 800;
+            background: #dbeafe;
+            padding: 7px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        /* ── ORDER TABLE ── */
+        table.order-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 16px;
+            font-size: 12.5px;
+        }
+        table.order-table th {
+            background: #dbeafe;
+            border: 1px solid #aaa;
+            padding: 6px 5px;
+            text-align: center;
+            font-weight: 700;
+        }
+        table.order-table td {
+            border: 1px solid #ccc;
+            padding: 5px;
+            vertical-align: middle;
+        }
+        table.order-table td.center { text-align: center; }
+        table.order-table td.right  { text-align: right; }
+
+        /* ── SUMMARY TABLE ── */
+        table.summary-table {
+            margin-left: auto;
+            border-collapse: collapse;
+            font-size: 13px;
+            /* width của cột val khớp với cột Thành tiền (28%) của order-table */
+            width: 60%;
+        }
+        table.summary-table td {
+            border: 1px solid #ccc;
+            padding: 6px 10px;
+        }
+        table.summary-table td.lbl { text-align: right; font-weight: 600; width: 54%; }
+        table.summary-table td.val { text-align: right; width: 46%; }
+        table.summary-table tr.total-row td {
+            font-weight: 800;
+            font-size: 14px;
+            font-style: italic;
+        }
+
+        /* ── PAYMENT SECTION ── */
+        .payment-section {
+            margin-top: 20px;
+            border: 1.5px solid #e53e3e;
+            border-radius: 6px;
+            padding: 12px 16px;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+        .payment-label {
+            text-align: center;
+            color: #e53e3e;
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .payment-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .payment-table td {
+            border: none;
+            padding: 0;
+            vertical-align: middle;
+        }
+        .bank-cell {
+            width: 50%;
+            padding-right: 10px;
+            vertical-align: middle;
+        }
+        .bank-cell p {
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 2;
+            margin: 0;
+        }
+        .qr-cell {
+            width: 50%;
+            text-align: center;
+            vertical-align: middle;
+        }
+        .qr-cell img {
+            width: 130px;
+            height: 130px;
+            display: block;
+            margin: 0 auto;
+        }
+
+        /* ── FOOTER ── */
+        .footer {
+            margin-top: 20px;
+            text-align: center;
+            font-style: italic;
+            color: #555;
+            font-size: 13px;
+            border-top: 1px solid #ddd;
+            padding-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+    <img class="logo" src="https://iili.io/3vdqwMl.md.png" alt="Logo">
+    <h1>Phiếu Thu</h1>
+</div>
+
+<!-- CUSTOMER INFO BOX -->
+<div class="info-box">
+    {{customer_info}}
+</div>
+
+<!-- ORDER META -->
+<div class="order-meta">
+    <div class="info-row">
+        <span class="label">Mã đơn hàng:</span>
+        <span class="value">{{order_id}}</span>
+    </div>
+    <div class="info-row">
+        <span class="label">Thời gian in:</span>
+        <span class="value">{{print_time}}</span>
+    </div>
+    <div class="info-row">
+        <span class="label">Thu ngân:</span>
+        <span class="value">{{staffName}}</span>
+    </div>
+    <div class="info-row">
+        <span class="label">Dự kiến giao hàng:</span>
+        <span class="value">{{deli_Time}}</span>
+    </div>
+    <div class="info-row">
+        <span class="label">Ghi chú:</span>
+        <span class="value">{{order_note}}</span>
+    </div>
+</div>
+
+<!-- ORDER ITEMS -->
+<div class="section-title">Thông Tin Đơn Hàng</div>
+<table class="order-table">
+    <thead>
+    <tr>
+        <th style="width:5%">STT</th>
+        <th style="width:35%">Sản phẩm</th>
+        <th style="width:12%">Số lượng</th>
+        <th style="width:20%">Đơn giá</th>
+        <th style="width:28%">Thành tiền</th>
+    </tr>
+    </thead>
+    <tbody>
+    {{order_items}}
+    </tbody>
+</table>
+
+<!-- SUMMARY -->
+<table class="summary-table">
+    <tbody>
+    <tr>
+        <td class="lbl">Tạm tính:</td>
+        <td class="val">{{order_totalBeforeFee}}</td>
+    </tr>
+    <tr>
+        <td class="lbl">Chiết khấu:</td>
+        <td class="val">{{order_salePrice}}</td>
+    </tr>
+    <tr>
+        <td class="lbl">VAT ({{order_vat}}%):</td>
+        <td class="val">{{order_vatPrice}}</td>
+    </tr>
+    {{vat_breakdown}}
+    <tr class="total-row">
+        <td class="lbl">Tổng cộng:</td>
+        <td class="val">{{order_totalAfterFee}}</td>
+    </tr>
+    </tbody>
+</table>
+
+<!-- PAYMENT SECTION — wrapped in single-cell table to prevent page break -->
+<table style="width:100%; border-collapse:collapse; page-break-inside:avoid;">
+    <tr><td style="border:none; padding:0;">
+        <div class="payment-section">
+            <div class="payment-label">Vui lòng thanh toán theo thông tin dưới đây</div>
+            <table class="payment-table">
+                <tr>
+                    <td class="bank-cell">
+                        <p>PHAN NGUYEN HOANG LONG</p>
+                        <p>6787 7777 7777 77</p>
+                        <p>Techcombank</p>
+                    </td>
+                    <td class="qr-cell">
+                        <img src="{{qr_url}}" alt="QR Code">
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </td></tr>
+</table>
+
+{{einvoice_qr_block}}
+
+<!-- FOOTER -->
+<div class="footer">
+    Cảm ơn bạn đã mua hàng. Chúc bạn ngon miệng và hẹn gặp lại!
+</div>
+
+</body>
+</html>

@@ -1,0 +1,181 @@
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/originaltaste
+    driverClassName: com.mysql.cj.jdbc.Driver
+    username: root
+    password: Hai14031993@@@
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+
+  servlet:
+    multipart:
+      max-file-size: 200MB
+      max-request-size: 210MB
+
+  mail:
+    host: mail9216.maychuemail.com
+    port: 587
+    username: invoice@original-taste.vn
+    password: "OriginalTaste112026!@#"
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.ssl.trust: mail9216.maychuemail.com
+      mail.smtp.ssl.protocols: TLSv1.2
+      mail.smtp.connectiontimeout: 30000
+      mail.smtp.timeout: 60000
+      mail.smtp.writetimeout: 60000
+
+  task:
+    scheduling:
+      pool:
+        size: 8
+
+server:
+  port: 9009
+
+ocr:
+  python:
+    url: http://localhost:9010
+
+application:
+  security:
+    jwt:
+      secret-key: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+      expiration: 604800000 # 7 day
+      refresh-token:
+        expiration: 604800000 # 7 days
+
+# ── Viettel EInvoice ─────────────────────────────────────────────
+viettel:
+  einvoice:
+    base-url: https://api-vinvoice.viettel.vn/services/einvoiceapplication/api
+    auth-url: https://api-vinvoice.viettel.vn/auth/login
+    invoice-type: "1"
+
+    # ── Chế độ ký ──────────────────────────────────────────────
+    # HSM = tài khoản test (ký server-side)
+    # USB_TOKEN = tài khoản thật (ký USB token PKCS#11)
+    sign-mode: HSM
+
+    # ── Tài khoản thật 0318935975 ──────────────────────────────
+    username: "0318935975"
+    password: "OriginalTaste052026!@#"            # điền password tài khoản Viettel tại đây
+    supplier-tax-code: "0318935975"
+    template-code: "1/001"
+    invoice-series: "C26TOT"
+    default-tax-percent: 8
+
+    # ── Ký hiệu MẶC ĐỊNH cho hóa đơn máy tính tiền (đơn POS) ───
+    # CẢNH BÁO: đây chỉ là PHƯƠNG ÁN DỰ PHÒNG khi bảng `einvoice_store`
+    # chưa khai dải nào. Ký hiệu thật của từng cửa hàng (C26MOA, C26MOB...)
+    # phải khai trong bảng `einvoice_store` và FE phải gửi businessLocationId
+    # khi phát hành. Nếu thấy hóa đơn ra ký hiệu C26MOT nghĩa là lời gọi phát
+    # hành KHÔNG kèm cửa hàng → xem log WARN "[EInvoice] ... KHÔNG kèm cửa hàng".
+    pos-template-code: "1/002"
+    pos-invoice-series: "C26MOA"
+    pos-invoice-type: "1"
+
+    # ── USB Token ──────────────────────────────────────────────
+    pkcs11-library-path: "C:/Windows/System32/winca_csp11_v1.dll"
+    pkcs11-slot-index: 0
+    pkcs11-pin: "12345678"
+    certificate-serial: "5401166dfdb3fe3015a1ba66ca20aa4f"
+
+invoice:
+  issue:
+    # Áp cho đơn SỈ/LẺ (Order entity) — KHÔNG ảnh hưởng tới POS sync.
+    # false = phát hành chính thức & gửi CQT (createInvoice + sendToCqt)
+    # true  = chỉ lưu nháp để kiểm tra, không gửi CQT
+    sale-draft-only: true
+
+    # Áp cho POS "Sync HĐ" (đơn từ store 6 copy sang store 9).
+    # true  = sau copy, auto-issue + gửi CQT (hành vi production).
+    # false = CHỈ copy sang store 9, KHÔNG gọi API Viettel. User tự xem
+    #         nháp ở màn admin eInvoice để test luồng, không tốn số hóa đơn.
+    pos-auto-issue: true
+
+    # Giãn cách giữa 2 lần gọi Viettel trong pool (chống rate-limit).
+    # Default 120000ms = 2 phút. Chỉnh thấp hơn nếu không bị rate-limit.
+    # 2026-12-29 — Cũng là khoảng cách giữa các JOB trong queue persist:
+    #   phát hành đơn 1 lúc T, đơn 2 lúc T + pool-gap, đơn 3 lúc T + 2×pool-gap, …
+    pool-gap-millis: 120000
+
+    # 2026-12-29 — Độ trễ ban đầu kể từ lúc user bấm Sync HĐ đến lúc hệ thống
+    # bắt đầu phát hành (eligibleAt của job đầu tiên). 15 phút để kịp hủy / sửa.
+    # Ví dụ phút 05 bấm sync 3 đơn:
+    #   đơn 1 phát hành lúc phút 20 (05 + 15)
+    #   đơn 2 phát hành lúc phút 22 (20 + 2)
+    #   đơn 3 phát hành lúc phút 24 (22 + 2)
+    initial-delay-millis: 900000
+
+    # Chu kỳ scheduler quét bảng invoice_issue_task tìm job eligible.
+    # Nhỏ → phản hồi nhanh hơn, tải DB nhiều hơn. Default 10 giây là OK.
+    poll-interval-millis: 10000
+
+# ── EInvoice mail ─────────────────────────────────────────────────
+# 2026-12-25: BCC mặc định gắn vào mọi email hoá đơn. Nếu địa chỉ này
+# nằm trong list TO người dùng nhập → tự loại khỏi TO (tránh gửi trùng).
+# Để rỗng ("") nếu không muốn BCC.
+einvoice:
+  mail:
+    sender-name: "Original Taste"
+    default-bcc: "lam.nguyen@original-taste.vn"
+
+app:
+  public-base-url: https://www.original-taste.vn
+
+  # Dịch vụ sinh ảnh QR (không cần thêm thư viện Java).
+  # Máy chủ phải ra được internet lúc render PDF hóa đơn.
+  qr-api-url: "https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data="
+
+# ──────────────────────────────────────────────────────────────────
+# 2026-12-25: BỎ các block `tools:` (ffmpeg/media/pkcs11/security seed/
+# vmb:mail) và block top-level `vmb:` — các feature tool/media/vé máy
+# bay đã tách khỏi project này. Không có @ConfigurationProperties nào
+# còn đọc các khóa đó.
+# ──────────────────────────────────────────────────────────────────
+
+telegram:
+  enabled: true
+  bot:
+    token: "8967601237:AAE-8MPb_f1dT2KAXe28BNXlonF3harpcoo"
+    username: "Eoffice_OT_BOT"
+  polling: { enabled: true, interval-ms: 2000, timeout-sec: 25 }
+  link:    { ttl-minutes: 10 }
+
+pos:
+  # ── Cầu nối xuất hóa đơn (copy đơn sang store hóa đơn) ─────────
+  # 2026-11-28: copy-on-create = false → TẠO ĐƠN KHÔNG BAO GIỜ tự đẩy bản
+  #   copy sang store hóa đơn, kể cả khi client gửi requestInvoice = true.
+  #   Chỉ nút "Sync HĐ" ở màn Lịch sử mới sinh bản copy.
+  #   Đặt true nếu muốn khôi phục hành vi tự copy lúc thanh toán.
+  invoice-copy:
+    enabled: true
+    copy-on-create: false
+    source-user-id: 3
+    source-store-id: 6
+    target-user-id: 16
+    target-store-id: 9
+    target-shift-staff-name: "AUTO-INVOICE-BRIDGE"
+
+  # ── Fetch đơn từ sàn (Grab/Shopee) ───────────────────────────────
+  # 2026-12-25: BỎ block `grab.auto-login:` cùng module tự lấy cookie
+  # (GrabCookieRefreshService / GrabCookieScheduler đã comment).
+  # Admin tiếp tục dán cookie thủ công qua PUT /api/pos/external-orders/credential/GRAB_FOOD.
+  external-order:
+    enabled: true
+    poll-interval-ms: 60000      # cron mỗi 60s
+    active-start-hour: 8         # chỉ chạy từ 8:00 (giờ VN)
+    active-end-hour: 23          # đến trước 23:00 (lần cuối ~22:59)
+    seed-on-first-run: false     # lần đầu: đẩy luôn các đơn trong ngày lên POS (true = nạp sẵn = đã xử lý, không đẩy)
+    grab:
+      enabled: true
+      source-store-id: 6
+      pagination-url: "https://api.grab.com/delvplatformapi/merchant/v1/reports/daily-pagination"
+      detail-url: "https://api.grab.com/food/merchant/v3/orders/"
+      page-size: 50
