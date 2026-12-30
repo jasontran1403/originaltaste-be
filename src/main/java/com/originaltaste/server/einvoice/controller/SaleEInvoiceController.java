@@ -54,6 +54,8 @@ public class SaleEInvoiceController {
     private final SaleInvoiceReconcileService reconcileService;
     // 2026-12-30 (Phase #3) — enqueue phát hành sỉ/lẻ vào pool dùng chung.
     private final com.originaltaste.server.service.SaleInvoiceIssueService saleIssueService;
+    // Phase #19 — gỡ đơn khỏi hàng đợi khi phát hành ngay trên web.
+    private final com.originaltaste.server.service.InvoiceIssueQueue issueQueue;
 
     private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
@@ -191,18 +193,29 @@ public class SaleEInvoiceController {
                         "Đơn đã có hóa đơn: " + order.getEInvoiceNo()));
             }
 
-            // 2026-12-30 (Phase #3) — KHÔNG phát hành ngay nữa: đưa vào POOL dùng
-            // chung với POS (chờ 15' + cách nhau 2'). Phát hành sẽ tự gửi CQT,
-            // nên UI web bỏ bước "Gửi CQT". Email cũng gửi tự động sau phát hành.
-            saleIssueService.enqueueWebIssue(order.getId(), nullIfEmpty(buyerInfo));
-
+            if ("ISSUING".equals(order.getEInvoiceStatus())) {
+                return ResponseEntity.ok(ApiResponse.error(409,
+                        "Đơn " + orderCode + " đang được phát hành, vui lòng thử lại sau."));
+            }
+            // Phase #19 — Bấm phát hành trên web = PHÁT HÀNH NGAY (đồng bộ). Phát
+            // hành tự gửi CQT + email. Nếu đơn đang chờ trong hàng đợi → gỡ ra
+            // trước (WS "removed") để không phát hành lần 2.
+            int removedFromQueue = issueQueue.cancelByOrderId(order.getId());
+            boolean ok = saleIssueService.issueFromPool(order.getId(), nullIfEmpty(buyerInfo));
+            Order issued = findOrder(orderCode);
+            if (!ok || !notBlank(issued.getEInvoiceNo())) {
+                return ResponseEntity.ok(ApiResponse.error(400,
+                        "Phát hành hóa đơn thất bại, vui lòng thử lại."));
+            }
             Map<String, Object> resp = new LinkedHashMap<>();
-            resp.put("queued", true);
+            resp.put("issued", true);
             resp.put("orderCode", orderCode);
-            resp.put("status", "QUEUED");
-            log.info("[EInvoice][Sale] enqueued orderCode={} vào pool phát hành", orderCode);
+            resp.put("status", "ISSUED");
+            resp.put("invoiceNo", issued.getEInvoiceNo());
+            log.info("[EInvoice][Sale] issued NOW orderCode={} → HĐ {} (gỡ {} task khỏi queue)",
+                    orderCode, issued.getEInvoiceNo(), removedFromQueue);
             return ResponseEntity.ok(ApiResponse.success(resp,
-                    "Đã đưa đơn vào hàng đợi phát hành"));
+                    "Đã phát hành hóa đơn " + issued.getEInvoiceNo()));
         } catch (Exception e) {
             return handleEInvoiceError("issue", orderCode, e);
         }

@@ -55,6 +55,11 @@ public class InvoiceIssueQueue {
     private final ObjectProvider<PosInvoiceAutoIssueService> posSyncProvider;
     private final ObjectProvider<PosWebInvoiceIssueService>  posWebProvider;
     private final ObjectProvider<SaleInvoiceIssueService>    saleProvider;
+    // Phase #18 — self-proxy: gọi method @Transactional qua đây để Spring AOP
+    // áp transaction. Gọi this.method() trực tiếp (self-invocation) sẽ BỎ QUA
+    // @Transactional → câu UPDATE `claim` chạy không có tx → TransactionRequiredException.
+    // ObjectProvider nạp lười nên không gây circular dependency khi khởi tạo bean.
+    private final ObjectProvider<InvoiceIssueQueue> selfProvider;
 
     private ScheduledExecutorService worker;
     private final AtomicBoolean running = new AtomicBoolean(false);
@@ -72,7 +77,7 @@ public class InvoiceIssueQueue {
         long processing = taskRepo.countByStatus("PROCESSING");
         log.info("[InvoiceQueue] khởi động — poll mỗi {}ms. {} PENDING, {} PROCESSING từ lần trước.",
                 poll, pending, processing);
-        if (processing > 0) rescueOrphanedProcessing();
+        if (processing > 0) selfProvider.getObject().rescueOrphanedProcessing();
     }
 
     // ════════════════════════════════════════════════════════════════
@@ -147,7 +152,8 @@ public class InvoiceIssueQueue {
             List<InvoiceIssueTask> due = taskRepo.findDueForProcessing(now, PageRequest.of(0, 1));
             if (due.isEmpty()) return;
             InvoiceIssueTask task = due.get(0);
-            int claimed = tryClaimInNewTx(task.getId(), now);
+            // Phase #18 — qua self-proxy để @Transactional(REQUIRES_NEW) có hiệu lực.
+            int claimed = selfProvider.getObject().tryClaimInNewTx(task.getId(), now);
             if (claimed <= 0) return;
             processClaimedTask(task.getId());
         } catch (Exception e) {
@@ -174,7 +180,8 @@ public class InvoiceIssueQueue {
             log.error("[InvoiceQueue] process task #{} ({}) đơn #{} lỗi: {}",
                     taskId, task.getKind(), task.getCopyOrderId(), e.getMessage(), e);
         }
-        updateTaskStatus(taskId, ok ? "DONE" : "FAILED", err);
+        // Phase #18 — qua self-proxy để @Transactional có hiệu lực (save status).
+        selfProvider.getObject().updateTaskStatus(taskId, ok ? "DONE" : "FAILED", err);
 
         // Realtime: phát hành xong (hoặc lỗi) → bỏ khỏi pool trên UI.
         broadcast(InvoiceIssuePoolEvent.builder()
