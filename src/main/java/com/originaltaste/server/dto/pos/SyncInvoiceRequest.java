@@ -59,6 +59,14 @@ public class SyncInvoiceRequest {
      */
     private Boolean bakeBillDiscount;
 
+    /**
+     * Phase #20 — Tổng hóa đơn CHÍNH THỨC do sheet gửi (đúng số kế toán thấy &
+     * duyệt, đã gồm sửa giá món). BE dùng làm finalAmount của bản copy thay vì
+     * ép về finalAmount gốc → nâng giá món thì tổng HĐ tăng đúng, không đẻ giảm
+     * giá sai. null → fallback finalAmount gốc như cũ.
+     */
+    private BigDecimal invoiceTotal;
+
     @Data
     public static class ItemOverride {
         private Long itemId;

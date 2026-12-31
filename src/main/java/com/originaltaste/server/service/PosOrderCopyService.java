@@ -129,7 +129,7 @@ public class PosOrderCopyService {
                                         Map<Long, String> comboModeOverrides,
                                         Set<Long> removedItemIds) {
         return copyOrderForInvoice(source, priceOverrides, vatOverrides,
-                bulkComboMode, comboModeOverrides, removedItemIds, null, false);
+                bulkComboMode, comboModeOverrides, removedItemIds, null, false, null);
     }
 
     /**
@@ -156,7 +156,8 @@ public class PosOrderCopyService {
                                         Map<Long, String> comboModeOverrides,
                                         Set<Long> removedItemIds,
                                         com.originaltaste.server.dto.pos.SyncInvoiceRequest.InvoiceOverride invoiceOverride,
-                                        boolean bakeBillDiscount) {
+                                        boolean bakeBillDiscount,
+                                        java.math.BigDecimal invoiceTotal) {
         if (priceOverrides == null) priceOverrides = Collections.emptyMap();
         if (vatOverrides == null) vatOverrides = Collections.emptyMap();
         if (comboModeOverrides == null) comboModeOverrides = Collections.emptyMap();
@@ -404,9 +405,28 @@ public class PosOrderCopyService {
         } else {
             BigDecimal paidFinal = source.getFinalAmount() != null
                     ? source.getFinalAmount() : grandTotal;
-            copyFinal = paidFinal;
-            billDiscount = grandTotal.subtract(paidFinal)
+            // Phase #20 — Ưu tiên tổng HĐ mà sheet gửi (đúng số kế toán duyệt, đã
+            // gồm sửa giá món). Nhờ đó nâng giá 45k→50k thì tổng HĐ = 50k, KHÔNG
+            // bị ép về 45k rồi đẻ giảm giá 5k. Không có (client cũ) → dùng finalAmount.
+            BigDecimal targetTotal =
+                    (invoiceTotal != null && invoiceTotal.signum() > 0)
+                            ? invoiceTotal.setScale(0, RoundingMode.HALF_UP)
+                            : paidFinal;
+            copyFinal = targetTotal;
+            // Phase #21 — Chiết khấu CHỈ lấy từ chiết khấu THẬT của đơn gốc
+            // (voucher / giảm tay), KHÔNG tự đẻ từ chênh lệch làm tròn hay từ việc
+            // sửa giá món. Nhờ đó:
+            //   - đồng bộ/tách combo đơn 888k → tổng ép đúng 888.000 (catcher cân
+            //     phần lẻ vào 1 món), KHÔNG có dòng "giảm giá 1đ".
+            //   - sửa giá món lên 900k → tổng = 900.000, KHÔNG có dòng giảm giá.
+            //   - đơn có voucher thật → vẫn hiện dòng giảm giá, tổng = số đã trả.
+            BigDecimal sourceDiscount = source.getDiscountAmount() != null
+                    ? source.getDiscountAmount() : BigDecimal.ZERO;
+            BigDecimal itemLevelDiscount = computeItemLevelDiscountForSource(source);
+            billDiscount = sourceDiscount.subtract(itemLevelDiscount)
                     .max(BigDecimal.ZERO).setScale(0, RoundingMode.HALF_UP);
+            // An toàn: chiết khấu không vượt quá tổng hàng.
+            if (billDiscount.compareTo(grandTotal) > 0) billDiscount = grandTotal;
         }
 
         // Phase #14 — "Bỏ giảm giá": user tắt chiết khấu tổng bill ở sheet rồi tự

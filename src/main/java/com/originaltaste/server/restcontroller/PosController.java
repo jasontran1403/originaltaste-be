@@ -1396,10 +1396,12 @@ public class PosController {
             // Phase #14 — cờ "giảm vào món" (bỏ dòng chiết khấu trên HĐ).
             boolean bakeBillDiscount = body != null
                     && Boolean.TRUE.equals(body.getBakeBillDiscount());
+            // Phase #20 — tổng HĐ chính thức từ sheet (null nếu client cũ).
+            java.math.BigDecimal invoiceTotal = body != null ? body.getInvoiceTotal() : null;
             return ResponseEntity.ok(ApiResponse.success(
                     posService.syncInvoiceCopy(id, storeId, overrides, vatOverrides,
                             bulkComboMode, comboModeOverrides, removedIds, invOverride,
-                            bakeBillDiscount),
+                            bakeBillDiscount, invoiceTotal),
                     "Đã đồng bộ đơn sang hóa đơn"));
         } catch (RuntimeException e) {
             return ResponseEntity.ok(ApiResponse.error(StatusCode.INTERNAL_SERVER_ERROR, e.getMessage()));

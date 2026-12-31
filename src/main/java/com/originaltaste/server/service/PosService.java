@@ -3478,7 +3478,7 @@ public class PosService {
                                             java.util.Map<Long, String> comboModeOverrides,
                                             java.util.Set<Long> removedItemIds) {
         return syncInvoiceCopy(orderId, callerStoreId, priceOverrides, vatOverrides,
-                bulkComboMode, comboModeOverrides, removedItemIds, null, false);
+                bulkComboMode, comboModeOverrides, removedItemIds, null, false, null);
     }
 
     /**
@@ -3502,7 +3502,8 @@ public class PosService {
                                             java.util.Map<Long, String> comboModeOverrides,
                                             java.util.Set<Long> removedItemIds,
                                             com.originaltaste.server.dto.pos.SyncInvoiceRequest.InvoiceOverride invoiceOverride,
-                                            boolean bakeBillDiscount) {
+                                            boolean bakeBillDiscount,
+                                            java.math.BigDecimal invoiceTotal) {
         if (!invoiceCopyConfig.isEnabled())
             throw new RuntimeException("Chức năng đồng bộ hóa đơn đang tắt.");
         if (callerStoreId == null || callerStoreId != invoiceCopyConfig.getSourceStoreId())
@@ -3561,7 +3562,7 @@ public class PosService {
         // Phase #35 — pass invoiceOverride xuống copy service.
         PosOrder copy = posOrderCopyService.copyOrderForInvoice(
                 source, priceOverrides, vatOverrides, bulkComboMode, comboModeOverrides,
-                removedItemIds, invoiceOverride, bakeBillDiscount);
+                removedItemIds, invoiceOverride, bakeBillDiscount, invoiceTotal);
         if (copy == null) throw new RuntimeException("Không tạo được bản đồng bộ (kiểm tra cấu hình copy).");
 
         // Phase 6.2.2 — Nếu pos-auto-issue=false: CHỈ copy sang store 9,
