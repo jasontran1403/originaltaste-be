@@ -67,7 +67,7 @@ viettel:
     password: "OriginalTaste052026!@#"            # điền password tài khoản Viettel tại đây
     supplier-tax-code: "0318935975"
     template-code: "1/001"
-    invoice-series: "C26TOT"
+    invoice-series: "C27TOT"
     default-tax-percent: 8
 
     # ── Ký hiệu MẶC ĐỊNH cho hóa đơn máy tính tiền (đơn POS) ───
@@ -77,7 +77,7 @@ viettel:
     # khi phát hành. Nếu thấy hóa đơn ra ký hiệu C26MOT nghĩa là lời gọi phát
     # hành KHÔNG kèm cửa hàng → xem log WARN "[EInvoice] ... KHÔNG kèm cửa hàng".
     pos-template-code: "1/002"
-    pos-invoice-series: "C26MOA"
+    pos-invoice-series: "C27MOA"
     pos-invoice-type: "1"
 
     # ── USB Token ──────────────────────────────────────────────
