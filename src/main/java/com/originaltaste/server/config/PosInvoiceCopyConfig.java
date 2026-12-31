@@ -51,7 +51,7 @@ public class PosInvoiceCopyConfig {
     private String targetShiftStaffName = "AUTO-INVOICE-BRIDGE";
 
     /** Dải hóa đơn (invoice series) của store nhận copy — chèn vào mã đơn copy. */
-    private String targetInvoiceSeries = "C26MOA";
+    private String targetInvoiceSeries = "C27MOA";
 
     private long autoIssueQuietMillis = 3000L;
 
