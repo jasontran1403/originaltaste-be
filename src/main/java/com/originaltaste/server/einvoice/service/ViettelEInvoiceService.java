@@ -54,6 +54,12 @@ public class ViettelEInvoiceService {
     private static final String POS_RETAIL_BUYER_CODE   = "KL_NTD";
     private static final String POS_BUSINESS_BUYER_CODE  = "NO_CODE";
 
+    private static final java.util.Set<String> POS_STORES_TECHCOMBANK =
+            java.util.Set.of("MOA", "OT0001");
+    private static final String TECHCOMBANK_ACCOUNT = "597356886";
+    private static final String TECHCOMBANK_NAME    =
+            "Ngân hàng TMCP Kỹ thương Việt Nam (Techcombank)";
+
     public ViettelEInvoiceService(ViettelEInvoiceConfig config,
                                   RestTemplate restTemplate,
                                   ObjectMapper objectMapper,
@@ -667,7 +673,7 @@ public class ViettelEInvoiceService {
         String invoiceSeries = store != null ? store.getInvoiceSeries() : config.invoiceSeriesFor(true);
         if (store == null) {
             // 2026-11-28: đây chính là đường dẫn khiến hóa đơn ra ký hiệu C26MOT
-            //   (giá trị pos-invoice-series trong application.yml) thay vì
+            //   (giá trịpos-invoice-series trong application.yml) thay vì
             //   C26MOA/C26MOB — xảy ra khi FE không gửi businessLocationId.
             log.warn("[EInvoice] Đơn {} phát hành KHÔNG kèm cửa hàng (businessLocationId) "
                             + "→ dùng ký hiệu mặc định {}/{} trong application.yml. "
@@ -807,11 +813,18 @@ public class ViettelEInvoiceService {
                 || addr == null || addr.isBlank()) {
             return null;
         }
-        return SellerInfo.builder()
+        SellerInfo.SellerInfoBuilder b = SellerInfo.builder()
                 .businessLocationCode(code.trim())
                 .businessLocationName(name.trim())
-                .businessLocationAddress(addr.trim())
-                .build();
+                .businessLocationAddress(addr.trim());
+
+        // 2027-01-01: Cửa hàng MOA / OT0001 → override STK + tên NH sang Techcombank.
+        //   Viettel sẽ in STK này thay vì STK mặc định của dải.
+        if (POS_STORES_TECHCOMBANK.contains(code.trim().toUpperCase())) {
+            b.sellerBankAccount(TECHCOMBANK_ACCOUNT)
+                    .sellerBankName(TECHCOMBANK_NAME);
+        }
+        return b.build();
     }
 
     // ════════════════════════════════════════════════════════════════
